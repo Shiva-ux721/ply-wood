@@ -1,0 +1,6 @@
+{
+  "name": "VanaTimber — Premium Plywood & Timber Store",
+  "description": "Complete architectural plywood, natural timber, decorative laminates, and wood solutions storefront with interactive catalog, material calculator, quote engine, Google Maps showroom locator, and admin portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
