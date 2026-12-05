@@ -36,7 +36,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const res = await fetch('/api/auth/me', {
             headers: { Authorization: `Bearer ${token}` },
           });
-          if (res.ok) {
+          const contentType = res.headers.get('content-type') || '';
+          if (res.ok && contentType.includes('application/json')) {
             const data = await res.json();
             setDbUser(data.user || null);
           } else {
@@ -61,9 +62,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch('/api/auth/me', {
         headers: { Authorization: `Bearer ${token}` },
       });
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();
         setDbUser(data.user || null);
+      } else {
+        setAuthError(
+          'Admin authentication requires the full-stack Node.js backend and PostgreSQL database.'
+        );
       }
     } catch (err: any) {
       setAuthError(err?.message || 'Sign-in was canceled or failed.');

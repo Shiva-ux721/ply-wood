@@ -106,6 +106,13 @@ export function ContactPage({ settings, onNavigate }: ContactPageProps) {
           websiteHoneypot,
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setErrorMsg(
+          'The live inquiry backend is not connected on this static deployment. Please call or message our showroom directly via WhatsApp.'
+        );
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || 'Could not send message. Please check all fields.');

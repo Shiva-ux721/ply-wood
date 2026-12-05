@@ -17,6 +17,7 @@ import type {
   QuotePrefill,
   StoreBootstrap,
 } from './types/store.ts';
+import { buildFallbackBootstrap } from './lib/staticStorefront.ts';
 
 function AppShell() {
   const [route, setRoute] = useState(
@@ -39,14 +40,16 @@ function AppShell() {
     try {
       setLoadError(null);
       const res = await fetch('/api/bootstrap');
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || 'Could not load storefront catalog.');
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        const data: StoreBootstrap = await res.json();
+        setStore(data);
+        return;
       }
-      const data: StoreBootstrap = await res.json();
-      setStore(data);
-    } catch (err: any) {
-      setLoadError(err?.message || 'Unable to connect to the storefront server.');
+      // Static deployments (e.g. Vercel without Express backend) do not serve /api/bootstrap
+      setStore(buildFallbackBootstrap());
+    } catch {
+      setStore(buildFallbackBootstrap());
     } finally {
       setLoading(false);
     }

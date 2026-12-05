@@ -92,6 +92,13 @@ export function QuotePage({
           websiteHoneypot,
         }),
       });
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setErrorMsg(
+          'Online quote submission requires the Node.js backend server. You can send your details right now using the WhatsApp or Call buttons on this page.'
+        );
+        return;
+      }
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || 'Please check all required fields and try again.');
@@ -107,7 +114,9 @@ export function QuotePage({
         });
       }
     } catch {
-      setErrorMsg('Network error while submitting your request. Please try again.');
+      setErrorMsg(
+        'Could not reach the inquiry server. Please send your quote details via WhatsApp or phone.'
+      );
     } finally {
       setSubmitting(false);
     }
