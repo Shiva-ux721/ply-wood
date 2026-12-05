@@ -7,11 +7,13 @@ import { z } from 'zod';
 import {
   createBrand,
   createCategory,
+  createColorSwatch,
   createGuide,
   createInquiry,
   createProduct,
   createProject,
   createTestimonial,
+  deleteColorSwatch,
   deleteGuide,
   deleteProduct,
   deleteProject,
@@ -22,6 +24,7 @@ import {
   getAllProductsWithRelations,
   getBrands,
   getCategories,
+  getColorSwatches,
   getGuides,
   getProductBySlug,
   getProjects,
@@ -178,6 +181,33 @@ const guideSchema = z.object({
   contentBody: z.string().trim().min(20).max(10000),
 });
 
+const colorSwatchSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(30)
+    .regex(/^[A-Za-z0-9-]+$/, 'Shade code must be alphanumeric with optional hyphens'),
+  name: z.string().trim().min(2).max(120),
+  hexColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Hex color must be #RRGGBB'),
+  secondaryHex: z
+    .string()
+    .regex(/^$|^#[0-9A-Fa-f]{6}$/, 'Secondary hex must be empty or #RRGGBB')
+    .optional()
+    .default(''),
+  colorFamily: z.string().trim().min(2).max(80),
+  surfaceType: z.string().trim().min(2).max(80),
+  finish: z.string().trim().min(2).max(80),
+  edgeBandCode: z.string().trim().max(80).optional().default(''),
+  recommendedBase: z.string().trim().min(2).max(140),
+  applications: z.array(z.string().trim().min(1).max(80)).min(1),
+  pricePerSheet: z.coerce.number().int().min(1).max(500000),
+  availability: z
+    .enum(['In Stock', 'Limited Stock', 'Made to Order', 'Out of Stock'])
+    .default('In Stock'),
+  isFeatured: z.boolean().optional().default(false),
+});
+
 const settingsSchema = z.object({
   businessName: z.string().trim().min(2).max(140).optional(),
   tagline: z.string().trim().min(2).max(200).optional(),
@@ -256,6 +286,7 @@ async function startServer() {
       const staticPaths = [
         '/',
         '/catalog',
+        '/colors',
         '/compare',
         '/calculator',
         '/projects',
@@ -285,16 +316,25 @@ async function startServer() {
   // --- Public Storefront API Routes ---
   app.get('/api/bootstrap', async (_req, res) => {
     try {
-      const [settings, categoriesList, brandsList, productsList, projectsList, guidesList, reviewsList] =
-        await Promise.all([
-          getSiteSettings(),
-          getCategories(false),
-          getBrands(),
-          getAllProductsWithRelations(),
-          getProjects(),
-          getGuides(),
-          getTestimonials(false),
-        ]);
+      const [
+        settings,
+        categoriesList,
+        brandsList,
+        productsList,
+        projectsList,
+        guidesList,
+        reviewsList,
+        colorsList,
+      ] = await Promise.all([
+        getSiteSettings(),
+        getCategories(false),
+        getBrands(),
+        getAllProductsWithRelations(),
+        getProjects(),
+        getGuides(),
+        getTestimonials(false),
+        getColorSwatches(),
+      ]);
 
       res.json({
         settings,
@@ -304,10 +344,20 @@ async function startServer() {
         projects: projectsList,
         guides: guidesList,
         testimonials: reviewsList,
+        colors: colorsList,
       });
     } catch (error: any) {
       console.error('GET /api/bootstrap error:', error);
       res.status(500).json({ error: error.message || 'Failed to load storefront data.' });
+    }
+  });
+
+  app.get('/api/colors', async (_req, res) => {
+    try {
+      const data = await getColorSwatches();
+      res.json(data);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to load colour catalog.' });
     }
   });
 
@@ -371,6 +421,7 @@ async function startServer() {
         allProjects,
         allTestimonials,
         allGuides,
+        allColors,
         settings,
         adminAccounts,
       ] = await Promise.all([
@@ -381,6 +432,7 @@ async function startServer() {
         getProjects(),
         getTestimonials(true),
         getGuides(),
+        getColorSwatches(),
         getSiteSettings(),
         getAdminUsers(),
       ]);
@@ -393,6 +445,7 @@ async function startServer() {
         projects: allProjects,
         testimonials: allTestimonials,
         guides: allGuides,
+        colors: allColors,
         settings,
         users: adminAccounts,
       });
@@ -655,6 +708,35 @@ async function startServer() {
       res.json({ deleted: true });
     } catch (error: any) {
       res.status(500).json({ error: error.message || 'Failed to delete guide.' });
+    }
+  });
+
+  app.post('/api/admin/colors', requireAuth, requireAdmin, async (req, res) => {
+    const parsed = colorSwatchSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Invalid colour swatch details.',
+        details: parsed.error.flatten().fieldErrors,
+      });
+    }
+    try {
+      const created = await createColorSwatch(parsed.data);
+      res.status(201).json(created);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to add colour swatch.' });
+    }
+  });
+
+  app.delete('/api/admin/colors/:id', requireAuth, requireAdmin, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ error: 'Invalid colour swatch ID.' });
+    }
+    try {
+      await deleteColorSwatch(id);
+      res.json({ deleted: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message || 'Failed to delete colour swatch.' });
     }
   });
 

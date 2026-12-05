@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import type {
   CategoryItem,
+  ColorSwatchItem,
   ProductItem,
   ProjectItem,
   QuotePrefill,
@@ -30,6 +31,7 @@ interface HomePageProps {
   settings: SiteSettings;
   categories: CategoryItem[];
   products: ProductItem[];
+  colors: ColorSwatchItem[];
   projects: ProjectItem[];
   testimonials: TestimonialItem[];
   compareIds: number[];
@@ -122,6 +124,7 @@ export function HomePage({
   settings,
   categories,
   products,
+  colors,
   projects,
   testimonials,
   compareIds,
@@ -130,6 +133,11 @@ export function HomePage({
   onRequestQuote,
 }: HomePageProps) {
   const featuredProducts = products.filter((p) => p.isFeatured).slice(0, 6);
+  const featuredColors = (
+    colors.filter((c) => c.isFeatured).length > 0
+      ? colors.filter((c) => c.isFeatured)
+      : colors
+  ).slice(0, 6);
   const previewProjects = projects.slice(0, 3);
 
   return (
@@ -405,6 +413,85 @@ export function HomePage({
           </div>
         </div>
       </section>
+
+      {/* 4B. Colour & Surface Swatch Catalog Preview */}
+      {featuredColors.length > 0 && (
+        <section className="py-20 bg-[#FAF8F5] border-b border-[#E2D9CC]">
+          <div className="max-w-[1280px] mx-auto px-5 sm:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+              <div>
+                <p className="text-xs font-medium text-[#7A6A58] mb-2">
+                  Laminates, Veneers, Acrylics &amp; Fluted Louvers
+                </p>
+                <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[#1C1B18]">
+                  Colour &amp; Surface Swatch Catalog
+                </h2>
+                <p className="mt-2.5 text-sm text-[#574E45] max-w-2xl leading-relaxed">
+                  Explore calibrated architectural shades, inspect undertones under daylight and warm LED presets, pair up to 4 finishes side by side, and request physical sample swatches.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('/colors')}
+                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium bg-[#1F4D36] hover:bg-[#163A28] text-white rounded-md transition-colors whitespace-nowrap shrink-0"
+              >
+                Explore Colour Catalog
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-5">
+              {featuredColors.map((swatch) => {
+                const isFluted = swatch.surfaceType.toLowerCase().includes('fluted');
+                const isWood =
+                  swatch.colorFamily === 'Woodgrains' ||
+                  swatch.surfaceType.toLowerCase().includes('veneer') ||
+                  swatch.surfaceType.toLowerCase().includes('timber');
+                const secondary = swatch.secondaryHex || swatch.hexColor;
+                const backgroundStyle = isFluted
+                  ? {
+                      backgroundColor: swatch.hexColor,
+                      backgroundImage: `repeating-linear-gradient(90deg, ${swatch.hexColor} 0px, ${swatch.hexColor} 8px, ${secondary} 8px, ${secondary} 14px)`,
+                    }
+                  : isWood
+                    ? {
+                        backgroundColor: swatch.hexColor,
+                        backgroundImage: `repeating-linear-gradient(102deg, ${swatch.hexColor} 0px, ${swatch.hexColor} 14px, ${secondary} 18px, ${swatch.hexColor} 28px)`,
+                      }
+                    : {
+                        backgroundColor: swatch.hexColor,
+                        backgroundImage: `linear-gradient(145deg, ${swatch.hexColor} 0%, ${secondary} 100%)`,
+                      };
+
+                return (
+                  <button
+                    key={swatch.id}
+                    type="button"
+                    onClick={() => onNavigate('/colors')}
+                    className="group text-left bg-white rounded-lg border border-[#E2D9CC] overflow-hidden hover:border-[#B58B5B] hover:-translate-y-0.5 transition-all duration-150"
+                  >
+                    <div
+                      className="aspect-[4/3] w-full border-b border-[#EFE9DF]"
+                      style={backgroundStyle}
+                    />
+                    <div className="p-3.5">
+                      <p className="font-mono text-[11px] font-medium text-[#7A6A58] tabular-nums">
+                        {swatch.code}
+                      </p>
+                      <h3 className="mt-0.5 font-display text-sm font-semibold text-[#1C1B18] group-hover:text-[#1F4D36] transition-colors truncate">
+                        {swatch.name}
+                      </h3>
+                      <p className="mt-1 text-xs text-[#574E45] truncate">
+                        {swatch.surfaceType}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 5. Plywood Comparison Reference & Interactive Tools Strip */}
       <section className="py-20 bg-[#EFE9DF]/65">

@@ -12,6 +12,7 @@ import { useAuth } from '../context/AuthContext.tsx';
 import type {
   BrandItem,
   CategoryItem,
+  ColorSwatchItem,
   GuideItem,
   InquiryRecord,
   ProductItem,
@@ -25,13 +26,14 @@ interface AdminDashboardProps {
   onDataMutated: () => Promise<void>;
 }
 
-type AdminTab = 'inquiries' | 'products' | 'website' | 'roles';
+type AdminTab = 'inquiries' | 'products' | 'colors' | 'website' | 'roles';
 
 interface AdminOverviewData {
   inquiries: InquiryRecord[];
   categories: CategoryItem[];
   brands: BrandItem[];
   products: ProductItem[];
+  colors: ColorSwatchItem[];
   projects: ProjectItem[];
   testimonials: TestimonialItem[];
   guides: GuideItem[];
@@ -120,6 +122,23 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
   const [revRating, setRevRating] = useState(5);
   const [revText, setRevText] = useState('');
   const [revContext, setRevContext] = useState('');
+
+  // Colour Swatch form state
+  const [swatchCode, setSwatchCode] = useState('');
+  const [swatchName, setSwatchName] = useState('');
+  const [swatchHex, setSwatchHex] = useState('#B58B5B');
+  const [swatchSecondaryHex, setSwatchSecondaryHex] = useState('');
+  const [swatchFamily, setSwatchFamily] = useState('Woodgrains');
+  const [swatchSurfaceType, setSwatchSurfaceType] = useState('1.0mm HPL Laminate');
+  const [swatchFinish, setSwatchFinish] = useState('Super Matte Suede');
+  const [swatchEdgeBand, setSwatchEdgeBand] = useState('');
+  const [swatchBase, setSwatchBase] = useState('IS:710 Marine Plywood / HDHMR');
+  const [swatchApplications, setSwatchApplications] = useState(
+    'Modular Kitchens, Wardrobes, Wall Paneling'
+  );
+  const [swatchPrice, setSwatchPrice] = useState(2150);
+  const [swatchAvailability, setSwatchAvailability] = useState('In Stock');
+  const [swatchFeatured, setSwatchFeatured] = useState(true);
 
   const authFetch = useCallback(
     async (url: string, options: RequestInit = {}) => {
@@ -433,6 +452,58 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
     }
   };
 
+  const handleAddColorSwatch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorBanner(null);
+    const cleanedHex = swatchHex.trim().toUpperCase();
+    const cleanedSecondary = swatchSecondaryHex.trim()
+      ? swatchSecondaryHex.trim().toUpperCase()
+      : null;
+    const res = await authFetch('/api/admin/colors', {
+      method: 'POST',
+      body: JSON.stringify({
+        code: swatchCode.trim().toUpperCase(),
+        name: swatchName.trim(),
+        hexColor: cleanedHex,
+        secondaryHex: cleanedSecondary,
+        colorFamily: swatchFamily,
+        surfaceType: swatchSurfaceType,
+        finish: swatchFinish,
+        edgeBandCode: swatchEdgeBand.trim(),
+        recommendedBase: swatchBase.trim(),
+        applications: swatchApplications
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean),
+        pricePerSheet: Number(swatchPrice),
+        availability: swatchAvailability,
+        isFeatured: swatchFeatured,
+        isSample: false,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setErrorBanner(data.error || 'Could not add colour swatch. Verify shade code and #RRGGBB hex format.');
+    } else {
+      setSwatchCode('');
+      setSwatchName('');
+      setSwatchEdgeBand('');
+      setSwatchSecondaryHex('');
+      showNotice(`Colour swatch ${cleanedHex} added to catalog.`);
+      await Promise.all([loadOverview(), onDataMutated()]);
+    }
+  };
+
+  const handleDeleteColorSwatch = async (id: number) => {
+    const res = await authFetch(`/api/admin/colors/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      showNotice('Colour swatch removed from catalog.');
+      await Promise.all([loadOverview(), onDataMutated()]);
+    } else {
+      setErrorBanner('Could not delete colour swatch.');
+    }
+  };
+
   if (loading) {
     return (
       <div className="max-w-lg mx-auto px-5 py-24 text-center text-sm text-[#574E45]">
@@ -543,6 +614,7 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
           [
             { key: 'inquiries', label: `Inquiries & Quotes (${overview?.inquiries.length ?? 0})` },
             { key: 'products', label: `Catalog & Inventory (${overview?.products.length ?? 0})` },
+            { key: 'colors', label: `Colours (${overview?.colors?.length ?? 0})` },
             { key: 'website', label: 'Website, Gallery & SEO' },
             { key: 'roles', label: `Accounts (${overview?.users.length ?? 0})` },
           ] as { key: AdminTab; label: string }[]
@@ -976,6 +1048,286 @@ export function AdminDashboard({ onDataMutated }: AdminDashboardProps) {
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2B: COLOUR & SURFACE SWATCHES */}
+          {activeTab === 'colors' && (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* Left: Create Swatch Form */}
+              <div className="lg:col-span-5 bg-white rounded-lg border border-[#E2D9CC] p-6">
+                <h2 className="font-display text-lg font-semibold text-[#1C1B18] mb-4">
+                  Add New Colour Swatch
+                </h2>
+                <form onSubmit={handleAddColorSwatch} className="space-y-3.5 text-sm">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Shade Code *
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        placeholder="e.g. VT-701"
+                        value={swatchCode}
+                        onChange={(e) => setSwatchCode(e.target.value)}
+                        className="w-full px-3 py-2 font-mono uppercase bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Shade Name *
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        placeholder="e.g. Smoked Teak"
+                        value={swatchName}
+                        onChange={(e) => setSwatchName(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Primary Hex *
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={/^#[0-9A-Fa-f]{6}$/.test(swatchHex) ? swatchHex : '#B58B5B'}
+                          onChange={(e) => setSwatchHex(e.target.value.toUpperCase())}
+                          aria-label="Pick primary swatch hex colour"
+                          className="w-10 h-9 p-0.5 bg-white border border-[#E2D9CC] rounded cursor-pointer shrink-0"
+                        />
+                        <input
+                          required
+                          type="text"
+                          value={swatchHex}
+                          onChange={(e) => setSwatchHex(e.target.value)}
+                          placeholder="#B58B5B"
+                          className="w-full px-2.5 py-2 font-mono text-xs bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Grain / Tone Hex (Optional)
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="color"
+                          value={
+                            /^#[0-9A-Fa-f]{6}$/.test(swatchSecondaryHex)
+                              ? swatchSecondaryHex
+                              : '#6E4F32'
+                          }
+                          onChange={(e) => setSwatchSecondaryHex(e.target.value.toUpperCase())}
+                          aria-label="Pick secondary grain tone hex colour"
+                          className="w-10 h-9 p-0.5 bg-white border border-[#E2D9CC] rounded cursor-pointer shrink-0"
+                        />
+                        <input
+                          type="text"
+                          value={swatchSecondaryHex}
+                          onChange={(e) => setSwatchSecondaryHex(e.target.value)}
+                          placeholder="Optional"
+                          className="w-full px-2.5 py-2 font-mono text-xs bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Colour Family
+                      </label>
+                      <select
+                        value={swatchFamily}
+                        onChange={(e) => setSwatchFamily(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                      >
+                        <option>Whites &amp; Neutrals</option>
+                        <option>Warm Beiges &amp; Stones</option>
+                        <option>Woodgrains</option>
+                        <option>Greens &amp; Botanicals</option>
+                        <option>Blues &amp; Slates</option>
+                        <option>Earth &amp; Terracotta</option>
+                        <option>Darks &amp; Charcoals</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Surface Type
+                      </label>
+                      <select
+                        value={swatchSurfaceType}
+                        onChange={(e) => setSwatchSurfaceType(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                      >
+                        <option>1.0mm HPL Laminate</option>
+                        <option>Natural Crown Veneer</option>
+                        <option>Acrylic Sheet</option>
+                        <option>Pre-Laminated Board</option>
+                        <option>Fluted Wall Louver</option>
+                        <option>Natural Timber Finish</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Surface Finish *
+                      </label>
+                      <input
+                        required
+                        type="text"
+                        value={swatchFinish}
+                        onChange={(e) => setSwatchFinish(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Edge Band Code
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="e.g. EB-701 (22x2mm)"
+                        value={swatchEdgeBand}
+                        onChange={(e) => setSwatchEdgeBand(e.target.value)}
+                        className="w-full px-3 py-2 font-mono text-xs bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Indicative Sheet Rate *
+                      </label>
+                      <input
+                        required
+                        type="number"
+                        min={1}
+                        value={swatchPrice}
+                        onChange={(e) => setSwatchPrice(Number(e.target.value))}
+                        className="w-full px-3 py-2 font-mono bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#574E45] mb-1">
+                        Availability
+                      </label>
+                      <select
+                        value={swatchAvailability}
+                        onChange={(e) => setSwatchAvailability(e.target.value)}
+                        className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                      >
+                        <option>In Stock</option>
+                        <option>Limited Stock</option>
+                        <option>Made to Order</option>
+                        <option>Out of Stock</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#574E45] mb-1">
+                      Recommended Base Substrate *
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      value={swatchBase}
+                      onChange={(e) => setSwatchBase(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#574E45] mb-1">
+                      Applications (comma-separated)
+                    </label>
+                    <input
+                      type="text"
+                      value={swatchApplications}
+                      onChange={(e) => setSwatchApplications(e.target.value)}
+                      className="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E2D9CC] rounded-md"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2 text-xs text-[#1C1B18]">
+                    <input
+                      type="checkbox"
+                      checked={swatchFeatured}
+                      onChange={(e) => setSwatchFeatured(e.target.checked)}
+                      className="accent-[#1F4D36]"
+                    />
+                    Feature on Homepage Swatch Preview
+                  </label>
+
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 text-sm font-medium bg-[#1F4D36] hover:bg-[#163A28] text-white rounded-md"
+                  >
+                    Publish Colour Swatch
+                  </button>
+                </form>
+              </div>
+
+              {/* Right: Active Colour Swatches List */}
+              <div className="lg:col-span-7 bg-white rounded-lg border border-[#E2D9CC] overflow-hidden">
+                <div className="p-5 border-b border-[#EFE9DF]">
+                  <h2 className="font-display text-lg font-semibold text-[#1C1B18]">
+                    Active Colour &amp; Surface Swatches ({overview.colors?.length ?? 0})
+                  </h2>
+                </div>
+                <div className="divide-y divide-[#EFE9DF]">
+                  {(overview.colors || []).map((swatch) => (
+                    <div
+                      key={swatch.id}
+                      className="p-4 flex flex-wrap items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div
+                          className="w-11 h-11 rounded-md border border-[#E2D9CC] shrink-0"
+                          style={{
+                            backgroundColor: swatch.hexColor,
+                            backgroundImage: swatch.secondaryHex
+                              ? `linear-gradient(135deg, ${swatch.hexColor} 0%, ${swatch.secondaryHex} 100%)`
+                              : undefined,
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[#1C1B18]">
+                            <span className="font-mono text-xs text-[#7A6A58] mr-1.5">
+                              {swatch.code}
+                            </span>
+                            {swatch.name}
+                          </p>
+                          <p className="text-xs text-[#7A6A58] tabular-nums">
+                            {swatch.surfaceType} · {swatch.finish} · {swatch.colorFamily} ·{' '}
+                            {overview.settings.currencySymbol}
+                            {swatch.pricePerSheet.toLocaleString()}/sheet · {swatch.availability}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteColorSwatch(swatch.id)}
+                        aria-label={`Delete ${swatch.code} ${swatch.name}`}
+                        className="p-1.5 text-red-700 hover:bg-red-50 rounded-md shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
                   ))}
                 </div>

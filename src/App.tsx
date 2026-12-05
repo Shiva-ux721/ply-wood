@@ -3,6 +3,7 @@ import { AuthProvider } from './context/AuthContext.tsx';
 import { Layout } from './components/Layout.tsx';
 import { HomePage } from './components/HomePage.tsx';
 import { CatalogPage } from './components/CatalogPage.tsx';
+import { ColorCatalogPage } from './components/ColorCatalogPage.tsx';
 import { ProductDetailPage } from './components/ProductDetailPage.tsx';
 import { ComparePage } from './components/ComparePage.tsx';
 import { CalculatorPage } from './components/CalculatorPage.tsx';
@@ -102,6 +103,8 @@ function AppShell() {
     let pageTitle = baseTitle;
     if (pathname.startsWith('/catalog')) {
       pageTitle = `Plywood & Timber Catalog | ${s.businessName}`;
+    } else if (pathname.startsWith('/colors')) {
+      pageTitle = `Colour & Surface Catalog | ${s.businessName}`;
     } else if (pathname.startsWith('/calculator')) {
       pageTitle = `Smart Plywood Material Calculator | ${s.businessName}`;
     } else if (pathname.startsWith('/projects')) {
@@ -206,10 +209,22 @@ function AppShell() {
           settings={store.settings}
           categories={store.categories}
           products={store.products}
+          colors={store.colors || []}
           projects={store.projects}
           testimonials={store.testimonials}
           compareIds={compareIds}
           onToggleCompare={handleToggleCompare}
+          onNavigate={navigate}
+          onRequestQuote={handleRequestQuote}
+        />
+      );
+    }
+
+    if (pathname === '/colors') {
+      return (
+        <ColorCatalogPage
+          colors={store.colors || []}
+          settings={store.settings}
           onNavigate={navigate}
           onRequestQuote={handleRequestQuote}
         />
@@ -338,6 +353,7 @@ function AppShell() {
         settings={store.settings}
         categories={store.categories}
         products={store.products}
+        colors={store.colors || []}
         projects={store.projects}
         testimonials={store.testimonials}
         compareIds={compareIds}

@@ -4,6 +4,7 @@ import { db } from './index.ts';
 import {
   brands,
   categories,
+  colorSwatches,
   guides,
   inquiries,
   products,
@@ -17,6 +18,7 @@ import {
   DEFAULT_SITE_SETTINGS,
   SEED_BRANDS,
   SEED_CATEGORIES,
+  SEED_COLOR_SWATCHES,
   SEED_GUIDES,
   SEED_PRODUCTS,
   SEED_PROJECTS,
@@ -112,6 +114,13 @@ export async function ensureSeeded(): Promise<void> {
       if (existingGuides.length === 0) {
         for (const guide of SEED_GUIDES) {
           await db.insert(guides).values(guide).onConflictDoNothing();
+        }
+      }
+
+      const existingColors = await db.select().from(colorSwatches).limit(1);
+      if (existingColors.length === 0) {
+        for (const swatch of SEED_COLOR_SWATCHES) {
+          await db.insert(colorSwatches).values(swatch).onConflictDoNothing();
         }
       }
     } catch (error) {
@@ -608,4 +617,62 @@ export function escapeCsvCell(value: unknown): string {
   const neutralized = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
   const escaped = neutralized.replace(/"/g, '""');
   return `"${escaped}"`;
+}
+
+export async function getColorSwatches() {
+  try {
+    await ensureSeeded();
+    return await db
+      .select()
+      .from(colorSwatches)
+      .orderBy(asc(colorSwatches.code), asc(colorSwatches.name));
+  } catch (error) {
+    console.error('getColorSwatches failed:', error);
+    throw new Error('Could not load colour catalog swatches.', { cause: error });
+  }
+}
+
+export async function createColorSwatch(data: {
+  code: string;
+  name: string;
+  hexColor: string;
+  secondaryHex?: string;
+  colorFamily: string;
+  surfaceType: string;
+  finish: string;
+  edgeBandCode?: string;
+  recommendedBase: string;
+  applications: string[];
+  pricePerSheet: number;
+  availability: string;
+  isFeatured?: boolean;
+}) {
+  try {
+    const rows = await db
+      .insert(colorSwatches)
+      .values({
+        ...data,
+        isSample: false,
+      })
+      .returning();
+    return rows[0];
+  } catch (error) {
+    console.error('createColorSwatch failed:', error);
+    throw new Error('Could not add colour swatch (shade code may already exist).', {
+      cause: error,
+    });
+  }
+}
+
+export async function deleteColorSwatch(id: number) {
+  try {
+    const rows = await db
+      .delete(colorSwatches)
+      .where(eq(colorSwatches.id, id))
+      .returning();
+    return rows[0];
+  } catch (error) {
+    console.error('deleteColorSwatch failed:', error);
+    throw new Error('Could not delete colour swatch.', { cause: error });
+  }
 }

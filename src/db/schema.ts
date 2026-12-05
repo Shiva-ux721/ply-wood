@@ -157,6 +157,25 @@ export const siteSettings = pgTable('site_settings', {
   updatedAt: timestamp('updated_at').defaultNow(),
 });
 
+export const colorSwatches = pgTable('color_swatches', {
+  id: serial('id').primaryKey(),
+  code: text('code').notNull().unique(),
+  name: text('name').notNull(),
+  hexColor: text('hex_color').notNull(),
+  secondaryHex: text('secondary_hex').default(''),
+  colorFamily: text('color_family').notNull(),
+  surfaceType: text('surface_type').notNull(),
+  finish: text('finish').notNull(),
+  edgeBandCode: text('edge_band_code').default(''),
+  recommendedBase: text('recommended_base').notNull(),
+  applications: jsonb('applications').$type<string[]>().notNull(),
+  pricePerSheet: integer('price_per_sheet').notNull(),
+  availability: text('availability').notNull().default('In Stock'),
+  isFeatured: boolean('is_featured').notNull().default(false),
+  isSample: boolean('is_sample').notNull().default(true),
+  createdAt: timestamp('created_at').defaultNow(),
+});
+
 export const categoriesRelations = relations(categories, ({ many }) => ({
   products: many(products),
 }));

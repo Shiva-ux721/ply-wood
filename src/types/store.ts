@@ -142,6 +142,25 @@ export interface UserAccount {
   role: string;
 }
 
+export interface ColorSwatchItem {
+  id: number;
+  code: string;
+  name: string;
+  hexColor: string;
+  secondaryHex: string | null;
+  colorFamily: string;
+  surfaceType: string;
+  finish: string;
+  edgeBandCode: string | null;
+  recommendedBase: string;
+  applications: string[];
+  pricePerSheet: number;
+  availability: string;
+  isFeatured: boolean;
+  isSample: boolean;
+  createdAt?: string;
+}
+
 export interface StoreBootstrap {
   settings: SiteSettings;
   categories: CategoryItem[];
@@ -150,6 +169,7 @@ export interface StoreBootstrap {
   projects: ProjectItem[];
   guides: GuideItem[];
   testimonials: TestimonialItem[];
+  colors: ColorSwatchItem[];
 }
 
 export interface QuotePrefill {

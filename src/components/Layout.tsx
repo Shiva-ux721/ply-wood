@@ -22,8 +22,8 @@ interface LayoutProps {
 
 const NAV_LINKS = [
   { label: 'Catalog', path: '/catalog' },
+  { label: 'Colours', path: '/colors' },
   { label: 'Calculator', path: '/calculator' },
-  { label: 'Projects', path: '/projects' },
   { label: 'Showroom', path: '/contact' },
   { label: 'Admin', path: '/admin' },
 ];
@@ -113,6 +113,7 @@ export function Layout({
           <div className="md:hidden border-t border-[#E2D9CC] bg-[#FAF8F5] px-5 py-4 space-y-1">
             {[
               ...NAV_LINKS,
+              { label: 'Projects', path: '/projects' },
               { label: 'Compare Materials', path: '/compare' },
               { label: 'Material Guides', path: '/guides' },
             ].map((item) => (
@@ -229,6 +230,7 @@ export function Layout({
               <h3 className="text-sm font-semibold text-white mb-4">Tools & Resources</h3>
               <ul className="space-y-2.5 text-sm text-[#D9C8B2]">
                 {[
+                  { label: 'Colour & Surface Catalog', path: '/colors' },
                   { label: 'Smart Material Calculator', path: '/calculator' },
                   { label: 'Compare Products (Up to 3)', path: '/compare' },
                   { label: 'Downloadable Material Guides', path: '/guides' },
